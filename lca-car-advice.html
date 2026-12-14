@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 选车建议</title>
+<style>
+  :root {
+    --green: #2f9e72;
+    --green-soft: #edf8f3;
+    --amber: #d9912a;
+    --amber-soft: #fff8e7;
+    --ink: #2d3a35;
+    --muted: #77847d;
+    --line: #dfe8e2;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px;
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: 0;
+    background:
+      radial-gradient(circle at 8% 8%, rgba(248, 214, 109, 0.2), transparent 22%),
+      radial-gradient(circle at 90% 10%, rgba(47, 158, 114, 0.14), transparent 24%),
+      linear-gradient(180deg, #f4fbf7 0%, #fff8e9 100%);
+  }
+
+  .app {
+    width: min(720px, 100%);
+    margin: 20px 0;
+    background: #ffffff;
+    border: 2px solid rgba(45, 58, 53, 0.14);
+    border-radius: 16px;
+    box-shadow: 0 16px 34px rgba(45, 58, 53, 0.12);
+    overflow: hidden;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 24px 18px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(135deg, #ffffff 0%, #f1faf5 100%);
+  }
+
+  .ai-emoji {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 62px;
+    flex: 0 0 auto;
+    border-radius: 16px;
+    background: var(--green-soft);
+    border: 2px solid rgba(47, 158, 114, 0.28);
+    font-size: 34px;
+    animation: bob 3.2s ease-in-out infinite;
+  }
+
+  .eyebrow {
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  h1 {
+    margin: 4px 0 0;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+
+  .top-copy p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .notice {
+    margin: 14px 24px 0;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .group {
+    padding: 22px 24px 20px;
+  }
+
+  .group + .group {
+    border-top: 1px solid var(--line);
+  }
+
+  .group-title {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  .group-desc {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 96px;
+    padding: 13px 9px;
+    color: var(--ink);
+    background: #ffffff;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+  }
+
+  .option:hover {
+    border-color: var(--green);
+    background: var(--green-soft);
+    transform: translateY(-2px);
+  }
+
+  .option.selected {
+    border-color: var(--green);
+    background: var(--green-soft);
+  }
+
+  .option-emoji { font-size: 27px; line-height: 1; }
+  .option-label { font-size: 15px; font-weight: 900; }
+  .option-meta { color: var(--muted); font-size: 12px; line-height: 1.35; }
+
+  .action {
+    padding: 0 24px 26px;
+  }
+
+  .judge-btn {
+    display: block;
+    width: 100%;
+    border: 2px solid var(--green);
+    border-radius: 11px;
+    padding: 13px 18px;
+    background: var(--green);
+    color: #ffffff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 150ms ease, opacity 150ms ease;
+  }
+
+  .judge-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .judge-btn:active:not(:disabled) { transform: translateY(1px); }
+  .judge-btn:disabled { cursor: not-allowed; opacity: 0.42; }
+
+  .result {
+    padding: 24px 24px 30px;
+    border-top: 1px solid var(--line);
+  }
+
+  .result-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .result-emoji {
+    font-size: 54px;
+    line-height: 1;
+    animation: pop 420ms ease;
+  }
+
+  .result-badge {
+    display: inline-flex;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 12px;
+    font-weight: 900;
+  }
+
+  .result.oil .result-badge {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+
+  .result h2 {
+    margin: 14px 0 0;
+    font-size: 24px;
+    line-height: 1.3;
+    letter-spacing: 0;
+  }
+
+  .result-summary {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.7;
+  }
+
+  .metric {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 16px;
+    padding: 8px 11px;
+    border-radius: 999px;
+    background: #f3f6f4;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .metric strong { color: var(--green); }
+
+  .result.oil .metric strong { color: var(--amber); }
+
+  .reasons {
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reasons li {
+    position: relative;
+    margin-top: 10px;
+    padding-left: 25px;
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  .reasons li::before {
+    content: "✓";
+    position: absolute;
+    left: 0;
+    top: 1px;
+    display: grid;
+    place-items: center;
+    width: 17px;
+    height: 17px;
+    border-radius: 50%;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  .result.oil .reasons li::before {
+    background: var(--amber-soft);
+    color: var(--amber);
+  }
+
+  .note {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-5px) rotate(2deg); }
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.5); }
+    70% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  @media (max-width: 560px) {
+    body { padding: 12px; }
+    .app { margin: 0; }
+    .top { padding: 18px 16px 14px; }
+    .ai-emoji { width: 52px; height: 52px; font-size: 28px; }
+    h1 { font-size: 21px; }
+    .notice { margin: 12px 16px 0; }
+    .group { padding: 19px 16px 17px; }
+    .options { grid-template-columns: 1fr; }
+    .option { min-height: 80px; }
+    .action { padding: 0 16px 20px; }
+    .result { padding: 22px 16px 26px; }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="ai-emoji" aria-hidden="true">🤖</div>
+      <div class="top-copy">
+        <div class="eyebrow">AI 选车助手</div>
+        <h1>你更适合电车还是油车？</h1>
+        <p>根据行驶里程和使用年限，给出全生命周期视角的建议</p>
+      </div>
+    </header>
+
+    <div class="notice" id="notice" hidden></div>
+
+    <section class="group">
+      <h2 class="group-title">你每年的行驶里程大约是多少？</h2>
+      <p class="group-desc">选择最接近你真实用车情况的选项。</p>
+      <div class="options" id="mileageOptions"></div>
+    </section>
+
+    <section class="group">
+      <h2 class="group-title">这辆车预计使用多少年？</h2>
+      <p class="group-desc">使用年限会影响制造阶段碳排放能否被摊薄。</p>
+      <div class="options" id="yearsOptions"></div>
+    </section>
+
+    <section class="action">
+      <button type="button" class="judge-btn" id="judgeBtn" disabled>让 AI 判断</button>
+    </section>
+
+    <section id="result"></section>
+  </main>
+
+<script>
+  const mileageOptions = [
+    { value: 5000, label: "5,000 km/年", meta: "偶尔用车", emoji: "🚗" },
+    { value: 10000, label: "10,000 km/年", meta: "日常通勤", emoji: "🛵" },
+    { value: 20000, label: "20,000 km/年", meta: "长途出行", emoji: "🗺️" }
+  ];
+
+  const yearOptions = [
+    { value: 3, label: "3 年", meta: "短期使用", emoji: "📅" },
+    { value: 5, label: "5 年", meta: "常见周期", emoji: "⏰" },
+    { value: 10, label: "10 年", meta: "长期使用", emoji: "🌱" }
+  ];
+
+  let saved = null;
+  try {
+    saved = JSON.parse(localStorage.getItem("carSurveyAnswers") || "null");
+  } catch (error) {
+    saved = null;
+  }
+
+  let mileage = saved && saved.mileage ? saved.mileage : null;
+  let years = saved && saved.years ? saved.years : null;
+
+  function optionMarkup(group, option) {
+    const selectedValue = group === "mileage" ? mileage : years;
+    const selected = selectedValue === option.value;
+    return `
+      <button type="button" class="option ${selected ? "selected" : ""}" data-group="${group}" data-value="${option.value}" aria-pressed="${selected}">
+        <span class="option-emoji">${option.emoji}</span>
+        <span class="option-label">${option.label}</span>
+        <span class="option-meta">${option.meta}</span>
+      </button>
+    `;
+  }
+
+  function renderOptions() {
+    document.getElementById("mileageOptions").innerHTML = mileageOptions.map(option => optionMarkup("mileage", option)).join("");
+    document.getElementById("yearsOptions").innerHTML = yearOptions.map(option => optionMarkup("years", option)).join("");
+
+    document.querySelectorAll(".option").forEach(button => {
+      button.addEventListener("click", () => {
+        const group = button.dataset.group;
+        const raw = button.dataset.value;
+        const value = isNaN(Number(raw)) ? raw : Number(raw);
+
+        if (group === "mileage") mileage = value;
+        if (group === "years") years = value;
+
+        renderOptions();
+        document.getElementById("result").innerHTML = "";
+        document.getElementById("judgeBtn").textContent = "让 AI 判断";
+      });
+    });
+
+    const notice = document.getElementById("notice");
+    if (saved && (saved.mileage || saved.years)) {
+      notice.hidden = false;
+      notice.textContent = "已经带入你在第一份问卷里的选择，也可以直接修改。";
+    }
+
+    document.getElementById("judgeBtn").disabled = mileage === null || years === null;
+  }
+
+  function formatTotalKm(total) {
+    if (total >= 10000) {
+      const value = total / 10000;
+      const text = Number.isInteger(value) ? String(value) : value.toFixed(1);
+      return `${text} 万公里`;
+    }
+    return `${total.toLocaleString("zh-CN")} 公里`;
+  }
+
+  function getAdvice() {
+    const totalKm = mileage * years;
+
+    if (totalKm >= 50000) {
+      return {
+        type: "ev",
+        badge: "推荐电车",
+        emoji: "🔋",
+        title: "纯电车更适合你",
+        totalKm,
+        summary: "你的总行驶里程较高。电车在行驶阶段碳排放通常更低，跑得越多，越有机会抵消电池制造阶段带来的额外碳投入。",
+        reasons: [
+          "总里程足够高：电车每公里运行碳排放通常低于油车，累计减碳优势会更明显。",
+          "使用周期足够长：有较长时间摊薄动力电池和整车制造阶段的碳排放。",
+          "日常使用效率高：城市通勤、频繁启停等场景下，电驱动整体能效更高。"
+        ],
+        note: "前提是充电条件相对方便。最终结果还会受到当地电力结构和具体车型影响。"
+      };
+    }
+
+    return {
+      type: "oil",
+      badge: "推荐油车",
+      emoji: "⛽",
+      title: "燃油车更适合你",
+      totalKm,
+      summary: "你的总行驶里程偏低。电车制造阶段，尤其是动力电池，会产生较高的碳排放，短周期或低里程下不容易摊平这部分投入。",
+      reasons: [
+        "总里程不高：还没有跑够足够里程，电车的运行阶段减碳优势难以覆盖制造阶段额外排放。",
+        "使用年限较短：生命周期内留给电池碳投入摊薄的时间有限。",
+        "使用更灵活：加油快速、不依赖固定充电条件，适合低频或短期用车。"
+      ],
+      note: "如果未来能保证长期使用且充电方便，可以再重新评估电车。"
+    };
+  }
+
+  function renderResult() {
+    const advice = getAdvice();
+    const result = document.getElementById("result");
+
+    result.innerHTML = `
+      <div class="result ${advice.type}">
+        <div class="result-head">
+          <div class="result-emoji" aria-hidden="true">${advice.emoji}</div>
+          <span class="result-badge">${advice.badge}</span>
+        </div>
+        <h2>${advice.title}</h2>
+        <p class="result-summary">${advice.summary}</p>
+        <div class="metric">生命周期总行驶里程 <strong>${formatTotalKm(advice.totalKm)}</strong></div>
+        <ul class="reasons">
+          ${advice.reasons.map(reason => `<li>${reason}</li>`).join("")}
+        </ul>
+        <p class="note">${advice.note}</p>
+      </div>
+    `;
+
+    result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  document.getElementById("judgeBtn").addEventListener("click", () => {
+    const button = document.getElementById("judgeBtn");
+    button.disabled = true;
+    button.textContent = "AI 判断中…";
+
+    setTimeout(() => {
+      renderResult();
+      button.disabled = false;
+      button.textContent = "重新判断";
+    }, 600);
+  });
+
+  renderOptions();
+</script>
+</body>
+</html>

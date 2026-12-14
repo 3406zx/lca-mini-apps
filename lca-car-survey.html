@@ -1,0 +1,449 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>选车偏好调查问卷</title>
+<style>
+  :root {
+    --green: #2f9e72;
+    --green-soft: #edf8f3;
+    --ink: #2d3a35;
+    --muted: #77847d;
+    --line: #dfe8e2;
+    --sun: #f8d66d;
+    --sun-soft: #fff8df;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    color: var(--ink);
+    font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", system-ui, sans-serif;
+    letter-spacing: 0;
+    background:
+      radial-gradient(circle at 10% 12%, rgba(248, 214, 109, 0.22), transparent 24%),
+      radial-gradient(circle at 88% 88%, rgba(47, 158, 114, 0.16), transparent 26%),
+      linear-gradient(180deg, #f3fbf6 0%, #fff9ea 100%);
+  }
+
+  .app {
+    width: min(680px, 100%);
+    background: #ffffff;
+    border: 2px solid rgba(45, 58, 53, 0.14);
+    border-radius: 16px;
+    box-shadow: 0 16px 34px rgba(45, 58, 53, 0.12);
+    overflow: hidden;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 24px 24px 18px;
+    background: linear-gradient(135deg, #ffffff 0%, #f1faf5 100%);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .car {
+    display: grid;
+    place-items: center;
+    width: 62px;
+    height: 62px;
+    flex: 0 0 auto;
+    border-radius: 16px;
+    background: var(--sun-soft);
+    border: 2px solid rgba(248, 214, 109, 0.55);
+    font-size: 34px;
+    animation: bob 3.2s ease-in-out infinite;
+  }
+
+  .eyebrow {
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  h1 {
+    margin: 4px 0 0;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: 0;
+  }
+
+  .top-copy p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 24px 0;
+  }
+
+  .dot {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: #e8efeb;
+    transition: background 220ms ease;
+  }
+
+  .dot.active { background: var(--green); }
+
+  .step-text {
+    flex: 0 0 auto;
+    min-width: 74px;
+    text-align: right;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  .question {
+    padding: 24px 24px 28px;
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  h2 {
+    margin: 12px 0 0;
+    font-size: 22px;
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  .desc {
+    margin: 8px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 22px;
+  }
+
+  .options.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .option {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 126px;
+    padding: 14px 10px;
+    color: var(--ink);
+    background: #ffffff;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 160ms ease, background 160ms ease, transform 160ms ease;
+  }
+
+  .option:hover {
+    border-color: var(--green);
+    background: var(--green-soft);
+    transform: translateY(-2px);
+  }
+
+  .option.selected {
+    border-color: var(--green);
+    background: var(--green-soft);
+  }
+
+  .option-emoji { font-size: 30px; line-height: 1; }
+
+  .option-label {
+    font-size: 15px;
+    font-weight: 900;
+  }
+
+  .option-meta {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+  }
+
+  button {
+    border: 2px solid var(--green);
+    border-radius: 10px;
+    padding: 11px 18px;
+    background: #ffffff;
+    color: var(--green);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    transition: transform 150ms ease, opacity 150ms ease, background 150ms ease;
+  }
+
+  button:hover:not(:disabled) { transform: translateY(-1px); }
+
+  button:active:not(:disabled) { transform: translateY(1px); }
+
+  button.primary {
+    background: var(--green);
+    color: #ffffff;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.42;
+  }
+
+  .done {
+    padding: 42px 24px 46px;
+    text-align: center;
+  }
+
+  .done-emoji {
+    font-size: 56px;
+    line-height: 1;
+    animation: pop 420ms ease;
+  }
+
+  .done-badge {
+    display: inline-flex;
+    align-items: center;
+    margin-top: 18px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: var(--green-soft);
+    color: var(--green);
+    font-size: 13px;
+    font-weight: 900;
+  }
+
+  .done h2 {
+    margin: 16px 0 8px;
+    font-size: 26px;
+  }
+
+  .done p {
+    max-width: 420px;
+    margin: 0 auto 24px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  @keyframes bob {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-5px) rotate(2deg); }
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.55); }
+    70% { transform: scale(1.08); }
+    100% { transform: scale(1); }
+  }
+
+  @media (max-width: 560px) {
+    body { padding: 12px; }
+    .top { padding: 18px 16px 14px; }
+    .car { width: 52px; height: 52px; font-size: 28px; }
+    h1 { font-size: 21px; }
+    .progress { padding: 14px 16px 0; }
+    .step-text { min-width: 64px; font-size: 12px; }
+    .question { padding: 20px 16px 22px; }
+    .options,
+    .options.two { grid-template-columns: 1fr; }
+    .option { min-height: 86px; }
+    .done { padding: 34px 16px 38px; }
+  }
+</style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="car" aria-hidden="true">🚙</div>
+      <div class="top-copy">
+        <div class="eyebrow">课堂互动</div>
+        <h1>选车偏好小调查</h1>
+        <p>回答三个小问题，选完就完成</p>
+      </div>
+    </header>
+
+    <div class="progress" aria-hidden="true" id="progress"></div>
+    <div id="app"></div>
+  </main>
+
+<script>
+  const questions = [
+    {
+      id: "mileage",
+      emoji: "🛣️",
+      kicker: "问题一 · 用车强度",
+      title: "你每年的行驶里程大约是多少？",
+      desc: "选一个最接近你真实用车情况的选项。",
+      options: [
+        { value: 5000, label: "5,000 km/年", meta: "偶尔用车", emoji: "🚗" },
+        { value: 10000, label: "10,000 km/年", meta: "日常通勤", emoji: "🛵" },
+        { value: 20000, label: "20,000 km/年", meta: "长途出行", emoji: "🗺️" }
+      ]
+    },
+    {
+      id: "years",
+      emoji: "⏳",
+      kicker: "问题二 · 使用年限",
+      title: "这辆车预计使用多少年？",
+      desc: "按你计划开多久来选就可以。",
+      options: [
+        { value: 3, label: "3 年", meta: "短期使用", emoji: "📅" },
+        { value: 5, label: "5 年", meta: "常见周期", emoji: "⏰" },
+        { value: 10, label: "10 年", meta: "长期使用", emoji: "🌱" }
+      ]
+    },
+    {
+      id: "vehicle",
+      emoji: "🚘",
+      kicker: "问题三 · 车型选择",
+      title: "你更想选择哪一种车？",
+      desc: "凭第一感觉选择就好。",
+      options: [
+        { value: "ev", label: "纯电车", meta: "安静环保", emoji: "🔋" },
+        { value: "oil", label: "燃油车", meta: "成熟可靠", emoji: "⛽" }
+      ]
+    }
+  ];
+
+  const state = {
+    step: 0,
+    mileage: null,
+    years: null,
+    vehicle: null
+  };
+
+  function renderProgress() {
+    const progress = document.getElementById("progress");
+    const dots = questions.map((_, index) => `<span class="dot ${index <= state.step ? "active" : ""}"></span>`).join("");
+    const label = state.step >= questions.length ? "已完成" : `${state.step + 1} / ${questions.length} 题`;
+    progress.innerHTML = `${dots}<span class="step-text">${label}</span>`;
+  }
+
+  function renderQuestion() {
+    const q = questions[state.step];
+    const selected = state[q.id];
+    const gridClass = q.options.length === 2 ? "options two" : "options";
+
+    renderProgress();
+
+    const optionsHtml = q.options.map(option => {
+      const isSelected = selected === option.value;
+      return `
+        <button type="button" class="option ${isSelected ? "selected" : ""}" data-value="${option.value}" aria-pressed="${isSelected}">
+          <span class="option-emoji">${option.emoji}</span>
+          <span class="option-label">${option.label}</span>
+          <span class="option-meta">${option.meta}</span>
+        </button>
+      `;
+    }).join("");
+
+    document.getElementById("app").innerHTML = `
+      <section class="question">
+        <div class="kicker"><span>${q.emoji}</span>${q.kicker}</div>
+        <h2>${q.title}</h2>
+        <p class="desc">${q.desc}</p>
+        <div class="${gridClass}">${optionsHtml}</div>
+        <div class="nav">
+          <button type="button" id="backBtn" ${state.step === 0 ? "disabled" : ""}>上一题</button>
+          <button type="button" class="primary" id="nextBtn" ${selected === null ? "disabled" : ""}>
+            ${state.step === questions.length - 1 ? "提交问卷" : "下一题"}
+          </button>
+        </div>
+      </section>
+    `;
+
+    document.querySelectorAll(".option").forEach(button => {
+      button.addEventListener("click", () => {
+        const raw = button.dataset.value;
+        state[q.id] = isNaN(Number(raw)) ? raw : Number(raw);
+        render();
+      });
+    });
+
+    document.getElementById("backBtn").addEventListener("click", () => {
+      state.step = Math.max(0, state.step - 1);
+      render();
+    });
+
+    document.getElementById("nextBtn").addEventListener("click", () => {
+      if (selected === null) return;
+      if (state.step === questions.length - 1) {
+        try {
+          localStorage.setItem("carSurveyAnswers", JSON.stringify({
+            mileage: state.mileage,
+            years: state.years
+          }));
+        } catch (error) {}
+      }
+      state.step += 1;
+      render();
+    });
+  }
+
+  function renderDone() {
+    renderProgress();
+    document.getElementById("app").innerHTML = `
+      <section class="done">
+        <div class="done-emoji" aria-hidden="true">🎉</div>
+        <div class="done-badge">提交成功</div>
+        <h2>谢谢参与！</h2>
+        <p>老师已经收到你的选车偏好，课堂汇总时我们会一起看看大家的答案。</p>
+        <button type="button" class="primary" id="restartBtn">再填一次</button>
+      </section>
+    `;
+
+    document.getElementById("restartBtn").addEventListener("click", () => {
+      state.step = 0;
+      state.mileage = null;
+      state.years = null;
+      state.vehicle = null;
+      render();
+    });
+  }
+
+  function render() {
+    if (state.step < questions.length) {
+      renderQuestion();
+    } else {
+      renderDone();
+    }
+  }
+
+  render();
+</script>
+</body>
+</html>
